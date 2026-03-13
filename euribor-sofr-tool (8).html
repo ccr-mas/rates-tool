@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Benchmark Rates — EURIBOR & SOFR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #1a6fd4;
+    --accent-light: #e8f0fb;
+    --accent-mid: #c2d8f7;
+    --accent-dark: #0f4d9e;
+    --accent-hover: #1560bb;
+    --bg: #f5f8fe;
+    --surface: #ffffff;
+    --surface2: #f0f5fd;
+    --border: #d4e2f7;
+    --text: #0d1b2e;
+    --text-muted: #5a7ba0;
+    --text-light: #8aaace;
+    --success: #1ca96f;
+    --warning: #e08c00;
+    --danger: #d63f3f;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --radius: 10px;
+    --shadow: 0 2px 12px rgba(26,111,212,0.08);
+    --shadow-md: 0 4px 24px rgba(26,111,212,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 1px 8px rgba(26,111,212,0.06);
+  }
+  .header-logo {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .header-logo svg { width: 18px; height: 18px; fill: white; }
+  .header-title { font-size: 15px; font-weight: 600; letter-spacing: -0.2px; }
+  .header-subtitle { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+  .header-sep { width: 1px; height: 24px; background: var(--border); }
+  .header-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    background: var(--accent-light);
+    color: var(--accent);
+    border: 1px solid var(--accent-mid);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-weight: 500;
+  }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .data-source {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+
+  /* ── Layout ── */
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4px;
+    width: fit-content;
+    margin-bottom: 28px;
+  }
+  .tab {
+    padding: 7px 18px;
+    border-radius: 7px;
+    border: none;
+    background: none;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .tab:hover { color: var(--accent); background: var(--accent-light); }
+  .tab.active {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 1px 6px rgba(26,111,212,0.3);
+  }
+
+  /* ── Mode switcher ── */
+  .mode-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .mode-label { font-size: 12px; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  .mode-toggle {
+    display: flex;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .mode-btn {
+    padding: 5px 14px;
+    border: none;
+    background: none;
+    border-radius: 6px;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .mode-btn:hover:not(.active) { color: var(--accent); }
+
+  /* ── Panel ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 24px;
+  }
+  .panel-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  /* ── Form controls ── */
+  .form-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  input[type="date"], select {
+    font-family: var(--mono);
+    font-size: 13px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 12px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    min-width: 140px;
+  }
+  input[type="date"]:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(26,111,212,0.12);
+  }
+  select { cursor: pointer; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: none;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 1px 6px rgba(26,111,212,0.25);
+  }
+  .btn-primary:hover { background: var(--accent-hover); box-shadow: 0 2px 10px rgba(26,111,212,0.35); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent-mid); }
+  .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  /* ── Cards grid ── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .rate-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    transition: box-shadow 0.15s, border-color 0.15s;
+  }
+  .rate-card:hover { box-shadow: var(--shadow-md); border-color: var(--accent-mid); }
+  .card-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .card-value {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .card-value.loading { color: var(--text-light); font-size: 16px; }
+  .card-value.error { color: var(--danger); font-size: 14px; }
+  .card-value.na { color: var(--text-light); font-size: 20px; }
+  .card-date {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text-light);
+  }
+  .card-pct { font-size: 14px; color: var(--text-muted); }
+
+  /* ── Table ── */
+  .table-wrap {
+    overflow: auto;
+    max-height: 460px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-top: 20px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--accent);
+    color: white;
+    font-weight: 500;
+    padding: 11px 16px;
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    z-index: 2;
+  }
+  thead th:first-child { border-radius: 0; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--accent-light); }
+  tbody td { padding: 9px 16px; }
+  tbody td:first-child { color: var(--text-muted); }
+  .val-cell { color: var(--accent-dark); font-weight: 500; }
+  .val-na { color: var(--text-light); }
+  .row-alt { background: var(--surface2); }
+
+  /* ── Status bar ── */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    margin-top: 16px;
+    font-family: var(--mono);
+    transition: all 0.2s;
+  }
+  .status-bar.info { background: var(--accent-light); color: var(--accent); border: 1px solid var(--accent-mid); }
+  .status-bar.error { background: #fdf0f0; color: var(--danger); border: 1px solid #f5caca; }
+  .status-bar.success { background: #edfaf3; color: var(--success); border: 1px solid #b6e8d3; }
+  .status-bar.hidden { display: none; }
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Export row ── */
+  .export-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .export-info {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    margin-left: auto;
+  }
+
+  /* ── Section heading ── */
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .section-head h2 {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+  }
+  .section-chip {
+    font-family: var(--mono);
+    font-size: 10px;
+    background: var(--accent-light);
+    color: var(--accent);
+    border: 1px solid var(--accent-mid);
+    border-radius: 4px;
+    padding: 2px 7px;
+  }
+
+  /* ── Hidden ── */
+  .hidden { display: none !important; }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    header { padding: 0 16px; }
+    main { padding: 20px 12px; }
+    .form-row { flex-direction: column; align-items: stretch; }
+    .cards-grid { grid-template-columns: repeat(2, 1fr); }
+    .card-value { font-size: 20px; }
+    .header-subtitle, .data-source { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-logo">
+    <svg viewBox="0 0 20 20"><path d="M3 10a7 7 0 1 1 14 0A7 7 0 0 1 3 10zm7-5a1 1 0 0 1 1 1v3.586l2.207 2.207a1 1 0 0 1-1.414 1.414l-2.5-2.5A1 1 0 0 1 9 10V6a1 1 0 0 1 1-1z"/></svg>
+  </div>
+  <div>
+    <div class="header-title">Benchmark Rates</div>
+    <div class="header-subtitle">EURIBOR &amp; SOFR</div>
+  </div>
+  <div class="header-sep"></div>
+  <div class="header-badge">FRED / ECB</div>
+  <div class="header-right">
+    <span class="data-source">via fred.libhack.so</span>
+    <div id="conn-indicator" style="display:flex;align-items:center;gap:6px;font-size:11px;font-family:var(--mono);color:var(--text-muted)">
+      <span id="conn-dot" style="width:8px;height:8px;border-radius:50%;background:#e08c00;display:inline-block"></span>
+      <span id="conn-label" style="color:#e08c00">no API key</span>
+    </div>
+    <button onclick="editApiKey()" id="key-edit-btn" style="font-size:11px;font-family:var(--mono);background:none;border:1px solid var(--border);border-radius:5px;padding:3px 9px;cursor:pointer;color:var(--text-muted)" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">edit key</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- API KEY SECTION -->
+  <div id="key-section" style="background:var(--surface);border:1px solid var(--accent-mid);border-radius:var(--radius);padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:var(--shadow)">
+    <div style="flex:1;min-width:260px">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:6px">FRED API Key</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px">
+        Free at <a href="https://fred.stlouisfed.org/docs/api/api_key.html" target="_blank" style="color:var(--accent)">fred.stlouisfed.org</a> — stored only in memory, never sent anywhere else.
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="api-key-input" type="password" placeholder="e.g. abcd1234ef567890abcd1234ef567890"
+          style="font-family:var(--mono);font-size:13px;flex:1;padding:8px 12px;border:1px solid var(--border);border-radius:7px;background:var(--surface2);color:var(--text);outline:none"
+          onkeydown="if(event.key==='Enter')saveApiKey()"
+          onfocus="this.style.borderColor='var(--accent)';this.style.boxShadow='0 0 0 3px rgba(26,111,212,0.12)'"
+          onblur="this.style.borderColor='var(--border)';this.style.boxShadow='none'">
+        <button onclick="saveApiKey()" class="btn btn-primary" style="padding:8px 16px">Save</button>
+      </div>
+      <div id="key-error" class="hidden" style="font-size:11px;color:var(--danger);margin-top:6px;font-family:var(--mono)"></div>
+    </div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tabs" role="tablist">
+    <button class="tab active" onclick="switchTab('euribor')" id="tab-euribor">EURIBOR</button>
+    <button class="tab" onclick="switchTab('sofr')" id="tab-sofr">SOFR</button>
+  </div>
+
+  <!-- ═══════════════════════════════════ EURIBOR ═══════════════════════════════════ -->
+  <div id="panel-euribor">
+
+    <div class="section-head">
+      <h2>EURIBOR</h2>
+      <span class="section-chip">Euro Interbank Offered Rate</span>
+    </div>
+
+    <!-- Mode toggle -->
+    <div class="mode-row">
+      <span class="mode-label">Mode</span>
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="ebr-mode-single" onclick="setMode('euribor','single')">Single Date</button>
+        <button class="mode-btn" id="ebr-mode-range" onclick="setMode('euribor','range')">Date Range</button>
+      </div>
+    </div>
+
+    <!-- Single date -->
+    <div class="panel" id="ebr-single">
+      <div class="panel-title">Lookup Date</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" id="ebr-date" value="">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tenor</label>
+          <select id="ebr-tenor">
+            <option value="ALL">All Tenors</option>
+            <option value="EURIBOR1WD">1 Week</option>
+            <option value="EURIBOR1MD">1 Month</option>
+            <option value="EURIBOR3MD">3 Months</option>
+            <option value="EURIBOR6MD">6 Months</option>
+            <option value="EURIBOR12MD">12 Months</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="fetchEuriborSingle()">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M6.5 1a5.5 5.5 0 1 0 3.596 9.697l3.853 3.854a.75.75 0 0 0 1.06-1.06l-3.853-3.854A5.5 5.5 0 0 0 6.5 1zM2.5 6.5a4 4 0 1 1 8 0 4 4 0 0 1-8 0z"/></svg>
+          Fetch
+        </button>
+      </div>
+      <div id="ebr-single-status" class="status-bar hidden"></div>
+      <div id="ebr-cards" class="cards-grid hidden"></div>
+    </div>
+
+    <!-- Date range -->
+    <div class="panel hidden" id="ebr-range">
+      <div class="panel-title">Date Range</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">From</label>
+          <input type="date" id="ebr-from">
+        </div>
+        <div class="form-group">
+          <label class="form-label">To</label>
+          <input type="date" id="ebr-to">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tenor</label>
+          <select id="ebr-range-tenor">
+            <option value="EURIBOR1WD">1 Week</option>
+            <option value="EURIBOR1MD">1 Month</option>
+            <option value="EURIBOR3MD" selected>3 Months</option>
+            <option value="EURIBOR6MD">6 Months</option>
+            <option value="EURIBOR12MD">12 Months</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="fetchEuriborRange()">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M6.5 1a5.5 5.5 0 1 0 3.596 9.697l3.853 3.854a.75.75 0 0 0 1.06-1.06l-3.853-3.854A5.5 5.5 0 0 0 6.5 1zM2.5 6.5a4 4 0 1 1 8 0 4 4 0 0 1-8 0z"/></svg>
+          Fetch
+        </button>
+      </div>
+      <div id="ebr-range-status" class="status-bar hidden"></div>
+      <div id="ebr-range-results" class="hidden">
+        <div class="export-row">
+          <button class="btn btn-secondary" id="ebr-export-btn" onclick="exportCSV('euribor')" disabled>
+            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2.5 13.5A.5.5 0 0 1 3 13h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zM7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V10.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/></svg>
+            Export CSV
+          </button>
+          <span class="export-info" id="ebr-range-count"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Rate (%)</th></tr></thead>
+            <tbody id="ebr-range-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════ SOFR ═══════════════════════════════════ -->
+  <div id="panel-sofr" class="hidden">
+
+    <div class="section-head">
+      <h2>SOFR</h2>
+      <span class="section-chip">Secured Overnight Financing Rate</span>
+    </div>
+
+    <!-- Mode toggle -->
+    <div class="mode-row">
+      <span class="mode-label">Mode</span>
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="sfr-mode-single" onclick="setMode('sofr','single')">Single Date</button>
+        <button class="mode-btn" id="sfr-mode-range" onclick="setMode('sofr','range')">Date Range</button>
+      </div>
+    </div>
+
+    <!-- Single date -->
+    <div class="panel" id="sfr-single">
+      <div class="panel-title">Lookup Date</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" id="sfr-date" value="">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Series</label>
+          <select id="sfr-series">
+            <option value="ALL">All Series</option>
+            <option value="SOFR">Overnight</option>
+            <option value="SOFR30DAYAVG">30-Day Avg</option>
+            <option value="SOFR90DAYAVG">90-Day Avg</option>
+            <option value="SOFR180DAYAVG">180-Day Avg</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="fetchSofrSingle()">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M6.5 1a5.5 5.5 0 1 0 3.596 9.697l3.853 3.854a.75.75 0 0 0 1.06-1.06l-3.853-3.854A5.5 5.5 0 0 0 6.5 1zM2.5 6.5a4 4 0 1 1 8 0 4 4 0 0 1-8 0z"/></svg>
+          Fetch
+        </button>
+      </div>
+      <div id="sfr-single-status" class="status-bar hidden"></div>
+      <div id="sfr-cards" class="cards-grid hidden"></div>
+    </div>
+
+    <!-- Date range -->
+    <div class="panel hidden" id="sfr-range">
+      <div class="panel-title">Date Range</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">From</label>
+          <input type="date" id="sfr-from">
+        </div>
+        <div class="form-group">
+          <label class="form-label">To</label>
+          <input type="date" id="sfr-to">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Series</label>
+          <select id="sfr-range-series">
+            <option value="SOFR" selected>Overnight</option>
+            <option value="SOFR30DAYAVG">30-Day Avg</option>
+            <option value="SOFR90DAYAVG">90-Day Avg</option>
+            <option value="SOFR180DAYAVG">180-Day Avg</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="fetchSofrRange()">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M6.5 1a5.5 5.5 0 1 0 3.596 9.697l3.853 3.854a.75.75 0 0 0 1.06-1.06l-3.853-3.854A5.5 5.5 0 0 0 6.5 1zM2.5 6.5a4 4 0 1 1 8 0 4 4 0 0 1-8 0z"/></svg>
+          Fetch
+        </button>
+      </div>
+      <div id="sfr-range-status" class="status-bar hidden"></div>
+      <div id="sfr-range-results" class="hidden">
+        <div class="export-row">
+          <button class="btn btn-secondary" id="sfr-export-btn" onclick="exportCSV('sofr')" disabled>
+            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2.5 13.5A.5.5 0 0 1 3 13h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zM7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V10.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/></svg>
+            Export CSV
+          </button>
+          <span class="export-info" id="sfr-range-count"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Rate (%)</th></tr></thead>
+            <tbody id="sfr-range-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+// ── Constants ──────────────────────────────────────────────────────────────────
+// FRED official API — has proper CORS headers, works from file://
+const FRED_BASE = 'https://api.stlouisfed.org/fred/series/observations';
+
+const EURIBOR_SERIES = {
+  EURIBOR1WD:  '1 Week',
+  EURIBOR1MD:  '1 Month',
+  EURIBOR3MD:  '3 Months',
+  EURIBOR6MD:  '6 Months',
+  EURIBOR12MD: '12 Months',
+};
+
+const SOFR_SERIES = {
+  SOFR:          'Overnight',
+  SOFR30DAYAVG:  '30-Day Avg',
+  SOFR90DAYAVG:  '90-Day Avg',
+  SOFR180DAYAVG: '180-Day Avg',
+};
+
+// ── State ──────────────────────────────────────────────────────────────────────
+let rangeData = { euribor: null, sofr: null };
+let FRED_API_KEY = '';
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+(function init() {
+  const today = new Date();
+  const fmt = d => d.toISOString().slice(0,10);
+  const prevBD = d => {
+    const dt = new Date(d);
+    dt.setDate(dt.getDate() - (dt.getDay() === 1 ? 3 : dt.getDay() === 0 ? 2 : 1));
+    return fmt(dt);
+  };
+  const minus30 = d => { const dt = new Date(d); dt.setDate(dt.getDate()-30); return fmt(dt); };
+  const yd = prevBD(today);
+  document.getElementById('ebr-date').value = yd;
+  document.getElementById('sfr-date').value = yd;
+  document.getElementById('ebr-from').value = minus30(yd);
+  document.getElementById('ebr-to').value   = yd;
+  document.getElementById('sfr-from').value = minus30(yd);
+  document.getElementById('sfr-to').value   = yd;
+})();
+
+// ── API key management ─────────────────────────────────────────────────────────
+function saveApiKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val) { showKeyError('Enter a valid API key.'); return; }
+  FRED_API_KEY = val;
+  document.getElementById('key-section').classList.add('hidden');
+  document.getElementById('conn-dot').style.background = '#1ca96f';
+  document.getElementById('conn-label').textContent = 'API key set';
+  document.getElementById('conn-label').style.color = '#1ca96f';
+}
+
+function showKeyError(msg) {
+  const el = document.getElementById('key-error');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+function editApiKey() {
+  FRED_API_KEY = '';
+  document.getElementById('key-section').classList.remove('hidden');
+  document.getElementById('conn-dot').style.background = '#e08c00';
+  document.getElementById('conn-label').textContent = 'no API key';
+  document.getElementById('conn-label').style.color = '#e08c00';
+}
+
+// ── Tab switching ──────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('panel-euribor').classList.toggle('hidden', tab !== 'euribor');
+  document.getElementById('panel-sofr').classList.toggle('hidden', tab !== 'sofr');
+  document.getElementById('tab-euribor').classList.toggle('active', tab === 'euribor');
+  document.getElementById('tab-sofr').classList.toggle('active', tab === 'sofr');
+}
+
+// ── Mode switching ─────────────────────────────────────────────────────────────
+function setMode(instrument, mode) {
+  const pfx = instrument === 'euribor' ? 'ebr' : 'sfr';
+  document.getElementById(`${pfx}-single`).classList.toggle('hidden', mode !== 'single');
+  document.getElementById(`${pfx}-range`).classList.toggle('hidden', mode !== 'range');
+  document.getElementById(`${pfx}-mode-single`).classList.toggle('active', mode === 'single');
+  document.getElementById(`${pfx}-mode-range`).classList.toggle('active', mode === 'range');
+}
+
+// ── FRED fetch (official API) ──────────────────────────────────────────────────
+async function fredFetch(seriesId, startDate, endDate) {
+  if (!FRED_API_KEY) {
+    document.getElementById('key-section').classList.remove('hidden');
+    document.getElementById('key-error').textContent = 'API key required.';
+    document.getElementById('key-error').classList.remove('hidden');
+    throw new Error('No API key. Enter your FRED API key above.');
+  }
+  const url = `${FRED_BASE}?series_id=${seriesId}&observation_start=${startDate}&observation_end=${endDate}&api_key=${FRED_API_KEY}&file_type=json`;
+  console.log('[FRED] fetching:', seriesId, startDate, '→', endDate);
+  let res;
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  } catch(e) {
+    if (e.name === 'TimeoutError' || e.name === 'AbortError') throw new Error('Request timed out (15s).');
+    throw new Error(`Network error: ${e.message}`);
+  }
+  if (res.status === 400) throw new Error('Bad request — check series ID or date range.');
+  if (res.status === 403) throw new Error('Invalid API key.');
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  if (json.error_message) throw new Error(json.error_message);
+  // FRED returns { observations: [{date, value, ...}] }
+  return (json.observations || []).map(o => ({ date: o.date, value: o.value }));
+}
+
+// Find closest valid obs within a window (for single-date lookups)
+function findClosest(data, targetDate, windowDays = 7) {
+  if (!data || !data.length) return null;
+  const target = new Date(targetDate);
+  let best = null, bestDiff = Infinity;
+  for (const row of data) {
+    const diff = Math.abs(new Date(row.date) - target);
+    if (diff < bestDiff && row.value !== '.' && row.value !== null) {
+      bestDiff = diff;
+      best = row;
+    }
+  }
+  if (best && bestDiff <= windowDays * 86400000) return best;
+  return null;
+}
+
+// ── Status helpers ─────────────────────────────────────────────────────────────
+function setStatus(elId, type, msg, spinner=false) {
+  const el = document.getElementById(elId);
+  if (!msg) { el.classList.add('hidden'); return; }
+  el.className = `status-bar ${type}`;
+  el.innerHTML = spinner ? `<span class="spinner"></span>${msg}` : msg;
+}
+
+// ── Card render ────────────────────────────────────────────────────────────────
+function renderCards(containerId, items) {
+  const el = document.getElementById(containerId);
+  el.classList.remove('hidden');
+  el.innerHTML = items.map(it => {
+    const isNum = it.value !== null && it.value !== '.' && !isNaN(parseFloat(it.value));
+    const display = isNum ? `${parseFloat(it.value).toFixed(3)}<span class="card-pct">%</span>` : 'N/A';
+    return `
+      <div class="rate-card">
+        <div class="card-label">${it.label}</div>
+        <div class="card-value${isNum ? '' : ' na'}">${display}</div>
+        <div class="card-date">${it.date || '—'}</div>
+      </div>`;
+  }).join('');
+}
+
+// ── Table render ───────────────────────────────────────────────────────────────
+function renderTable(tbodyId, data) {
+  const tbody = document.getElementById(tbodyId);
+  tbody.innerHTML = data.map((row, i) => {
+    const val = row.value !== '.' && row.value !== null
+      ? `<span class="val-cell">${parseFloat(row.value).toFixed(4)}</span>`
+      : `<span class="val-na">—</span>`;
+    return `<tr class="${i%2===1?'row-alt':''}"><td>${row.date}</td><td>${val}</td></tr>`;
+  }).join('');
+}
+
+// ── EURIBOR single ─────────────────────────────────────────────────────────────
+async function fetchEuriborSingle() {
+  const date = document.getElementById('ebr-date').value;
+  const tenor = document.getElementById('ebr-tenor').value;
+  if (!date) { setStatus('ebr-single-status','error','Please select a date.'); return; }
+  const statusId = 'ebr-single-status';
+  const cardsId  = 'ebr-cards';
+  document.getElementById(cardsId).classList.add('hidden');
+  setStatus(statusId, 'info', 'Fetching data…', true);
+  const start = new Date(date); start.setDate(start.getDate()-7);
+  const startStr = start.toISOString().slice(0,10);
+  try {
+    if (tenor === 'ALL') {
+      const entries = Object.entries(EURIBOR_SERIES);
+      const results = await Promise.all(entries.map(([id]) => fredFetch(id, startStr, date).catch(()=>[])));
+      const items = entries.map(([id, label], i) => {
+        const obs = findClosest(results[i], date);
+        return { label, value: obs ? obs.value : null, date: obs ? obs.date : '—' };
+      });
+      renderCards(cardsId, items);
+      setStatus(statusId, 'success', `Data retrieved · closest to ${date}`);
+    } else {
+      const data = await fredFetch(tenor, startStr, date);
+      const obs = findClosest(data, date);
+      renderCards(cardsId, [{ label: EURIBOR_SERIES[tenor], value: obs ? obs.value : null, date: obs ? obs.date : '—' }]);
+      setStatus(statusId, obs ? 'success' : 'error', obs ? `Retrieved for ${obs.date}` : 'No data found near this date.');
+    }
+  } catch(e) { setStatus(statusId, 'error', e.message); }
+}
+
+// ── EURIBOR range ──────────────────────────────────────────────────────────────
+async function fetchEuriborRange() {
+  const from  = document.getElementById('ebr-from').value;
+  const to    = document.getElementById('ebr-to').value;
+  const tenor = document.getElementById('ebr-range-tenor').value;
+  if (!from || !to) { setStatus('ebr-range-status','error','Please select both dates.'); return; }
+  if (from > to)    { setStatus('ebr-range-status','error','"From" must be before "To".'); return; }
+  setStatus('ebr-range-status','info','Fetching data…', true);
+  document.getElementById('ebr-range-results').classList.add('hidden');
+  document.getElementById('ebr-export-btn').disabled = true;
+  try {
+    const data  = await fredFetch(tenor, from, to);
+    const clean = data.filter(r => r.value !== '.' && r.value !== null);
+    rangeData.euribor = { series: tenor, from, to, data: clean };
+    renderTable('ebr-range-tbody', clean);
+    document.getElementById('ebr-range-count').textContent = `${clean.length} observations`;
+    document.getElementById('ebr-range-results').classList.remove('hidden');
+    document.getElementById('ebr-export-btn').disabled = false;
+    setStatus('ebr-range-status','success',`${clean.length} observations loaded`);
+  } catch(e) { setStatus('ebr-range-status','error', e.message); }
+}
+
+// ── SOFR single ────────────────────────────────────────────────────────────────
+async function fetchSofrSingle() {
+  const date   = document.getElementById('sfr-date').value;
+  const series = document.getElementById('sfr-series').value;
+  if (!date) { setStatus('sfr-single-status','error','Please select a date.'); return; }
+  const statusId = 'sfr-single-status';
+  const cardsId  = 'sfr-cards';
+  document.getElementById(cardsId).classList.add('hidden');
+  setStatus(statusId,'info','Fetching data…',true);
+  const start = new Date(date); start.setDate(start.getDate()-7);
+  const startStr = start.toISOString().slice(0,10);
+  try {
+    if (series === 'ALL') {
+      const entries = Object.entries(SOFR_SERIES);
+      const results = await Promise.all(entries.map(([id]) => fredFetch(id, startStr, date).catch(()=>[])));
+      const items = entries.map(([id, label], i) => {
+        const obs = findClosest(results[i], date);
+        return { label, value: obs ? obs.value : null, date: obs ? obs.date : '—' };
+      });
+      renderCards(cardsId, items);
+      setStatus(statusId,'success',`Data retrieved · closest to ${date}`);
+    } else {
+      const data = await fredFetch(series, startStr, date);
+      const obs  = findClosest(data, date);
+      renderCards(cardsId, [{ label: SOFR_SERIES[series], value: obs ? obs.value : null, date: obs ? obs.date : '—' }]);
+      setStatus(statusId, obs ? 'success' : 'error', obs ? `Retrieved for ${obs.date}` : 'No data found near this date.');
+    }
+  } catch(e) { setStatus(statusId,'error', e.message); }
+}
+
+// ── SOFR range ─────────────────────────────────────────────────────────────────
+async function fetchSofrRange() {
+  const from   = document.getElementById('sfr-from').value;
+  const to     = document.getElementById('sfr-to').value;
+  const series = document.getElementById('sfr-range-series').value;
+  if (!from || !to) { setStatus('sfr-range-status','error','Please select both dates.'); return; }
+  if (from > to)    { setStatus('sfr-range-status','error','"From" must be before "To".'); return; }
+  setStatus('sfr-range-status','info','Fetching data…',true);
+  document.getElementById('sfr-range-results').classList.add('hidden');
+  document.getElementById('sfr-export-btn').disabled = true;
+  try {
+    const data  = await fredFetch(series, from, to);
+    const clean = data.filter(r => r.value !== '.' && r.value !== null);
+    rangeData.sofr = { series, from, to, data: clean };
+    renderTable('sfr-range-tbody', clean);
+    document.getElementById('sfr-range-count').textContent = `${clean.length} observations`;
+    document.getElementById('sfr-range-results').classList.remove('hidden');
+    document.getElementById('sfr-export-btn').disabled = false;
+    setStatus('sfr-range-status','success',`${clean.length} observations loaded`);
+  } catch(e) { setStatus('sfr-range-status','error', e.message); }
+}
+
+// ── CSV Export ─────────────────────────────────────────────────────────────────
+function exportCSV(instrument) {
+  const rd = rangeData[instrument];
+  if (!rd || !rd.data.length) return;
+  const label = instrument === 'euribor' ? (EURIBOR_SERIES[rd.series] || rd.series) : (SOFR_SERIES[rd.series] || rd.series);
+  const header = `date,rate_pct,series,label\n`;
+  const rows   = rd.data.map(r => `${r.date},${r.value},${rd.series},"${label}"`).join('\n');
+  const blob   = new Blob([header + rows], {type:'text/csv'});
+  const url    = URL.createObjectURL(blob);
+  const a      = document.createElement('a');
+  a.href       = url;
+  a.download   = `${instrument}_${rd.series}_${rd.from}_${rd.to}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ── Enter key shortcut ─────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.id === 'api-key-input') return;
+  const euriborVisible = !document.getElementById('panel-euribor').classList.contains('hidden');
+  if (euriborVisible) {
+    if (!document.getElementById('ebr-single').classList.contains('hidden')) fetchEuriborSingle();
+    else fetchEuriborRange();
+  } else {
+    if (!document.getElementById('sfr-single').classList.contains('hidden')) fetchSofrSingle();
+    else fetchSofrRange();
+  }
+});
+</script>
+</body>
+</html>
